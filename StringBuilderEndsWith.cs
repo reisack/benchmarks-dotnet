@@ -44,6 +44,8 @@ public class EndsWithBenchmarks
         return true;
     }
 
+    // Faster than LoopEndsWith() because it doesn't have extra vars suffixLength and sbLength
+    // Suffix.Length and _sb.Length are automatically cached by JIT
     [Benchmark]
     public bool LoopEndsWith_RetrieveSuffixLengthOnEachIteration()
     {
@@ -73,6 +75,8 @@ public class EndsWithBenchmarks
         return buffer.SequenceEqual(Suffix);
     }
 
+    // Faster than SpanEndsWith() because it doesn't have extra vars suffixLength and sbLength
+    // Suffix.Length and _sb.Length are automatically cached by JIT
     [Benchmark]
     public bool SpanEndsWith_RetrieveStringLengthOnEachIteration()
     {
