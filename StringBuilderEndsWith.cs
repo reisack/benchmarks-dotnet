@@ -12,54 +12,75 @@ public class EndsWithBenchmarks
     {
         _sb = new StringBuilder();
 
-        // Simule un gros contenu (10 000 chars)
+        // Simulate a huge content (10 000 chars)
         for (int i = 0; i < 10_000; i++)
             _sb.Append('A');
 
         _sb.Append(Suffix);
     }
 
-    // --- 1. Version naïve : ToString() ---
+    // --- ToString() => Extremely slow ---
     [Benchmark]
     public bool ToStringVersion()
     {
         return _sb.ToString().EndsWith(Suffix);
     }
 
-    // --- 2. Boucle manuelle ---
+    // --- Manual loop => Good performance ---
     [Benchmark]
     public bool LoopEndsWith()
     {
-        return LoopEndsWith(_sb, Suffix);
-    }
+        int suffixLength = Suffix.Length;
+        int sbLength = _sb.Length;
 
-    private static bool LoopEndsWith(StringBuilder sb, string value)
-    {
-        if (value.Length > sb.Length) return false;
+        if (suffixLength > sbLength) return false;
 
-        for (int i = 0; i < value.Length; i++)
+        for (int i = 0; i < suffixLength; i++)
         {
-            if (sb[sb.Length - value.Length + i] != value[i])
+            if (_sb[sbLength - suffixLength + i] != Suffix[i])
                 return false;
         }
 
         return true;
     }
 
-    // --- 3. Version Span ultra performante ---
+    [Benchmark]
+    public bool LoopEndsWith_RetrieveSuffixLengthOnEachIteration()
+    {
+        if (Suffix.Length > _sb.Length) return false;
+
+        for (int i = 0; i < Suffix.Length; i++)
+        {
+            if (_sb[_sb.Length - Suffix.Length + i] != Suffix[i])
+                return false;
+        }
+
+        return true;
+    }
+
+    // --- Span<char> => Ultra performance ---
     [Benchmark]
     public bool SpanEndsWith()
     {
-        return SpanEndsWith(_sb, Suffix);
-    }
+        int suffixLength = Suffix.Length;
+        int sbLength = _sb.Length;
 
-    private static bool SpanEndsWith(StringBuilder sb, ReadOnlySpan<char> value)
-    {
-        if (value.Length > sb.Length)
+        if (suffixLength > sbLength)
             return false;
 
-        Span<char> buffer = stackalloc char[value.Length];
-        sb.CopyTo(sb.Length - value.Length, buffer, value.Length);
-        return buffer.SequenceEqual(value);
+        Span<char> buffer = stackalloc char[suffixLength];
+        _sb.CopyTo(sbLength - suffixLength, buffer, suffixLength);
+        return buffer.SequenceEqual(Suffix);
+    }
+
+    [Benchmark]
+    public bool SpanEndsWith_RetrieveStringLengthOnEachIteration()
+    {
+        if (Suffix.Length > _sb.Length)
+            return false;
+
+        Span<char> buffer = stackalloc char[Suffix.Length];
+        _sb.CopyTo(_sb.Length - Suffix.Length, buffer, Suffix.Length);
+        return buffer.SequenceEqual(Suffix);
     }
 }
